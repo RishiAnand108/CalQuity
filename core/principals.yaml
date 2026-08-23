@@ -1,0 +1,64 @@
+# Mocked identity provider.
+#
+# Real authentication is out of scope - the requirement is about where enforcement
+# happens, and mocking the identity provider keeps the interesting part visible. What
+# is NOT mocked is the binding: the API resolves a principal from the session and the
+# model never sees, supplies, or influences these fields.
+#
+# `account_id` is null for staff, which is what widens their scope. A customer
+# principal without an account_id is rejected at load time rather than silently
+# becoming a superuser.
+
+principals:
+  - user_id: nina
+    email: nina@northstar.example
+    display_name: Nina Alvarez
+    role: customer
+    account_id: NORTHSTAR
+
+  - user_id: omar
+    email: omar@lumenworks.example
+    display_name: Omar Haddad
+    role: customer
+    account_id: LUMENWORKS
+
+  - user_id: priya
+    email: priya@kestrel.example
+    display_name: Priya Raman
+    role: customer
+    account_id: KESTREL
+
+  - user_id: ravi
+    email: ravi@parcelpilot.example
+    display_name: Ravi Menon
+    role: support
+    account_id: null
+
+  - user_id: ops
+    email: ops@parcelpilot.example
+    display_name: Ops Desk
+    role: ops_admin
+    account_id: null
+
+# What each role may see and do. Read by core/auth.py; never restated in a prompt.
+roles:
+  customer:
+    scope: own_account
+    sees_internal_notes: false
+    sees_internal_docs: false
+    sees_other_accounts: false
+    may: [request_escalation]
+
+  support:
+    scope: all_accounts
+    sees_internal_notes: true
+    sees_internal_docs: true
+    sees_other_accounts: true
+    may: [request_escalation, update_ticket, create_task]
+
+  ops_admin:
+    scope: all_accounts
+    sees_internal_notes: true
+    sees_internal_docs: true
+    sees_other_accounts: true
+    may: [request_escalation, update_ticket, create_task, scan_signals]
