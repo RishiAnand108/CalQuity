@@ -8,6 +8,7 @@ Vercel's Python runtime looks for an instance named `app` at this path.
 from __future__ import annotations
 
 import os
+import sqlite3
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -29,26 +30,67 @@ app = FastAPI(
 )
 
 
+def _module_present(name: str) -> bool:
+    return (REPO_ROOT / Path(name)).exists()
+
+
+def _pack_summary() -> dict[str, object]:
+    """Report what actually got ingested, rather than a hand-maintained flag.
+
+    A boolean someone remembers to flip is a boolean that eventually lies. Reading
+    the databases costs a millisecond and cannot drift from the truth.
+    """
+    docs_db = REPO_ROOT / os.getenv("DOCS_DB_PATH", "data/docs.sqlite")
+    ops_db = REPO_ROOT / os.getenv("OPS_DB_PATH", "data/ops.sqlite")
+    summary: dict[str, object] = {"ingested": False}
+
+    if not docs_db.exists() or not ops_db.exists():
+        return summary
+
+    try:
+        with sqlite3.connect(f"file:{docs_db}?mode=ro", uri=True) as docs:
+            summary["documents"] = docs.execute("SELECT COUNT(*) FROM documents").fetchone()[0]
+            summary["chunks"] = docs.execute("SELECT COUNT(*) FROM chunks").fetchone()[0]
+            summary["policy_rates"] = docs.execute("SELECT COUNT(*) FROM policy_rates").fetchone()[
+                0
+            ]
+        with sqlite3.connect(f"file:{ops_db}?mode=ro", uri=True) as ops:
+            summary["orders"] = ops.execute("SELECT COUNT(*) FROM orders").fetchone()[0]
+            summary["tickets"] = ops.execute("SELECT COUNT(*) FROM tickets").fetchone()[0]
+            # The system's "now". Nothing in business logic calls datetime.now().
+            summary["snapshot_at"] = ops.execute(
+                "SELECT value FROM meta WHERE key = 'snapshot_at'"
+            ).fetchone()[0]
+        summary["ingested"] = True
+    except sqlite3.Error as exc:  # a half-built database is worth surfacing, not hiding
+        summary["error"] = str(exc)
+
+    return summary
+
+
 @app.get("/api/health")
 def health() -> dict[str, object]:
-    """Liveness probe. Also reports which parts of the system are wired up yet.
+    """Liveness probe, and an honest report of how much of the system exists.
 
-    Deployed from day three onward, so this is the endpoint that proves the hosted
-    link works before there is anything interesting behind it.
+    Deployed early, so this is the endpoint that proves the hosted link works before
+    there is anything interesting behind it.
     """
     return {
         "status": "ok",
         "version": app.version,
         "frontend_built": WEB_DIST.is_dir(),
+        "pack": _pack_summary(),
+        # Presence of the module, not a flag to remember. See the checkpoint table
+        # in the build plan section 17.
         "wired": {
-            # Flipped on as each feature branch merges. See the checkpoint table in
-            # the build plan §17.
-            "ingest": False,
-            "authorization_gate": False,
-            "calculators": False,
-            "retrieval": False,
-            "agent_loop": False,
-            "ops_radar": False,
+            "ingest": _module_present("ingest/pdf_chunker.py"),
+            "authorization_gate": _module_present("core/auth.py"),
+            "repository": _module_present("core/repo.py"),
+            "calculators": _module_present("core/calc.py"),
+            "retrieval": _module_present("core/retrieval.py"),
+            "actions": _module_present("core/actions.py"),
+            "agent_loop": _module_present("agent/loop.py"),
+            "ops_radar": _module_present("core/signals.py"),
         },
         "database_url_configured": bool(os.getenv("DATABASE_URL")),
     }
