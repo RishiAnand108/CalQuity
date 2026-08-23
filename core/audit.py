@@ -17,7 +17,7 @@ import os
 import sqlite3
 import uuid
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -273,7 +273,7 @@ def _fetch(query: str, params: tuple) -> list[dict]:
             with conn.cursor() as cur:
                 cur.execute(query.replace("?", "%s"), params)
                 columns = [d[0] for d in cur.description]
-                return [dict(zip(columns, row)) for row in cur.fetchall()]
+                return [dict(zip(columns, row, strict=False)) for row in cur.fetchall()]
         cursor = conn.execute(query, params)
         return [dict(row) for row in cursor.fetchall()]
 
