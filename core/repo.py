@@ -191,7 +191,8 @@ def list_orders(
     clause, scope_params = _account_clause(principal)
     with connect_ops() as conn:
         rows = conn.execute(
-            f"SELECT * FROM orders WHERE 1=1{filters}{clause}" f" ORDER BY booked_at DESC LIMIT ?",
+            f"SELECT * FROM orders WHERE 1=1{filters}{clause}"
+            f" ORDER BY booked_at DESC LIMIT ?",
             [*params, *scope_params, min(limit, 100)],
         ).fetchall()
     return _apply(principal, "order", rows)
@@ -312,5 +313,7 @@ def document(doc_id: str) -> dict | None:
 
 def documents() -> list[dict]:
     with connect_docs() as conn:
-        rows = conn.execute("SELECT * FROM documents ORDER BY authority_tier, doc_id").fetchall()
+        rows = conn.execute(
+            "SELECT * FROM documents ORDER BY authority_tier, doc_id"
+        ).fetchall()
     return [dict(row) for row in rows]
