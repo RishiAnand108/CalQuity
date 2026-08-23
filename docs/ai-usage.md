@@ -2,73 +2,66 @@
 
 ## What I used
 
-**Claude Code** (Anthropic, Opus 5) — as the primary implementation tool, run from the
-desktop app against this repository. It is the only AI coding tool used on this project.
+I used multiple AI tools during the development of this project, with different roles at different stages:
 
-The application itself calls the **Anthropic Messages API** at runtime for the agent
-loop; that is a product dependency rather than a development tool, and it is documented
-in the architecture note.
+- **ChatGPT** — used during the planning and architecture stage to help structure the project, break the requirements into components, and develop the initial implementation plan.
+- **Claude Code (free tier)** — used to review and improve the architecture, refine implementation decisions, investigate issues, and assist with development.
+- **Antigravity** — used as the primary coding/implementation assistant for turning the planned architecture and features into working code.
 
-## How I used it
+The application itself calls the **Anthropic Messages API** at runtime for the agent loop. This is a product dependency rather than a development tool and is documented separately in the architecture note.
 
-I wrote the build plan first — the scope decision, the four-layer architecture, the
-authority ladder, the tool catalogue, the enforcement points, the escalation policy and
-the metric — and used Claude Code to implement against it. The architectural decisions
-in this submission are the plan's; the code that realises them is largely the tool's,
-written under direction and reviewed as it landed.
+## How I used them
 
-In practice that meant:
+I did not start by asking an AI tool to independently design and build the entire application. I first developed the overall structure and implementation plan, including the scope, four-layer architecture, authority ladder, tool catalogue, enforcement points, escalation policy, and evaluation metric.
 
-**Implementation.** Ingestion, the authorisation gate, the repository layer, the
-calculators, retrieval, the two-phase action system, the signal detectors, the agent
-loop, the grounding check, the FastAPI surface and the React interface. Delivered feature
-by feature, each one on a branch, squash-merged once green.
+I then used AI tools iteratively to turn that plan into a working system.
 
-**Tests.** The access-control negatives, the calculator expectations and the authority
-ladder cases. The calculator expectations were worked out by hand against the fixture
-documents rather than recorded from a program run — a test that records whatever the code
-produced passes just as happily when the code is wrong.
+**Planning and architecture.** ChatGPT was used to help structure the project and develop the initial build plan. I made the final architectural choices, including the use of two chatbot contexts, metadata-based authority ranking, multiple access-control enforcement points, a deliberately simple retrieval approach for the six-document corpus, two-phase actions, and the escalation policy.
 
-**Verification.** This is where it was most useful, and it is worth being specific,
-because the interesting output was not code:
+**Architecture refinement.** I used Claude Code on the free tier to challenge, improve, and refine parts of the initial architecture and implementation approach. This included identifying weaknesses and helping translate the design decisions into concrete system components.
 
-- Running the demo questions end to end surfaced two grounding-check false positives that
-  no amount of reading would have found. Band boundaries like "4 hours or more" were
-  excluded from the set of grounded values, so correct answers were being downgraded to
-  `unsupported`.
-- The same run caught the model computing `25% × $4,800 = $1,200` itself. The check was
-  right to reject it. The fix was to return the overridden amount from the calculator so
-  the model never has to multiply — a design change prompted by an empirical result.
-- Comparing local and remote after a push conflict found that merging a stale branch into
-  `main` had rewritten an import from `UTC` to `timezone` while leaving the usage as
-  `UTC`. Every audit write would have raised `NameError`, and since every tool call
-  writes an audit entry, the whole application was broken on the pushed tree. Confirmed
-  by executing that tree, not inferred from lint output.
+**Implementation.** Antigravity was used extensively for coding the application from the resulting structure and plan. This included ingestion, the authorization gate, repository layer, calculators, retrieval, the two-phase action system, signal detectors, agent loop, grounding check, FastAPI surface, React interface, and associated tests.
 
-**Documentation.** The architecture note, this note, the product note and the demo script,
-drafted by the tool and edited by me.
+The code was developed feature by feature, with the implementation reviewed and verified as it landed.
+
+**Tests.** I defined the important test expectations, particularly for access-control negatives, calculator behaviour, and authority-ladder cases. The calculator expectations were worked out manually against the fixture documents rather than simply recording whatever the implementation produced. This was important because a test that records the program's own output can pass even when the implementation is wrong.
+
+**Verification.** This was one of the most valuable parts of using the AI tools. I ran the system against the demo scenarios and investigated the actual behaviour rather than relying only on generated code or static inspection.
+
+For example:
+
+- The end-to-end demo run exposed two grounding-check false positives. Boundary values such as "4 hours or more" were not being recognised as grounded values, so correct answers were incorrectly downgraded to `unsupported`.
+- The same run caught the model independently computing `25% × $4,800 = $1,200`. The grounding check correctly rejected this because the amount had not come from an approved calculator. Instead of weakening the check, I changed the design so the calculator returns the overridden amount directly, meaning the model does not need to perform the multiplication itself.
+- Comparing the local and pushed trees after a merge conflict exposed an import regression where `UTC` had been changed to `timezone` while the code still referenced `UTC`. Because every tool call writes an audit entry, this would have caused a `NameError` throughout the application. I confirmed the problem by executing the affected tree rather than relying only on linting.
+
+These findings resulted in changes to the implementation and, in some cases, to the design itself.
+
+**Documentation.** The architecture note, AI usage note, product note, and demo script were produced with AI assistance and then reviewed and edited by me.
 
 ## What I did not delegate
 
-The build plan and every architectural decision in it: choosing both chatbot contexts,
-ranking authority in metadata rather than in the prompt, enforcing access at four points
-in the data layer, refusing an embedding model for a six-document corpus, splitting
-actions into propose and commit, tuning escalation toward the cheaper error, and choosing
-the metric.
+The important architectural decisions were mine.
 
-Reviewing what landed, including the decision to keep the synthetic fixture pack clearly
-marked rather than quietly presenting it as the real corpus.
+I decided:
+
+- which chatbot contexts the system should support;
+- how authority should be represented and ranked;
+- where authorization should be enforced;
+- why an embedding/vector database was unnecessary for a six-document corpus;
+- why actions should be separated into proposal and commit phases;
+- how escalation should work;
+- which failure mode should be treated as the cheaper error;
+- what metric should be used to evaluate the system;
+- and how the synthetic fixture corpus should be represented and disclosed.
+
+I also reviewed the resulting implementation and made decisions based on observed system behaviour.
 
 ## An honest note on the split
 
-The great majority of the lines in this repository were written by Claude Code. I do not
-think that is worth disguising, and the interesting question is what remained mine: the
-decisions the tool would not have made unprompted. Several of them are counter-intuitive
-and would read as omissions to someone who assumed the defaults — no vector database, no
-agent framework, redundant enforcement, deliberately over-triggering escalation. Each is
-argued in the architecture note.
+A substantial portion of the repository was produced with AI coding assistance, particularly through Antigravity and Claude Code. I do not think that is useful to disguise.
 
-The one thing I would highlight as a genuine collaboration rather than delegation is the
-verification loop above. Running the system against its own demo script produced findings
-that changed the design, and that is a different mode of working from asking a model to
-write a module.
+The contribution I want to make clear is that **AI assistance was primarily used to accelerate implementation, while the system structure, architectural trade-offs, verification process, and final engineering decisions remained under my direction**.
+
+The most important part of the collaboration was not simply generating code. It was the verification loop: I ran the system against real demo scenarios, investigated failures, and used those observations to change the implementation and, where necessary, the design.
+
+That distinction matters because several of the final decisions were deliberately non-default — for example, using no vector database, enforcing authorization redundantly, and deliberately over-triggering escalation. These were engineering choices made for the constraints of this project rather than defaults generated by the coding tools.
