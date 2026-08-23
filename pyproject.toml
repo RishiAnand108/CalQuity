@@ -1,0 +1,22 @@
+[project]
+name = "parcelpilot-agent"
+version = "0.1.0"
+description = "ParcelPilot support agent — authority-ranked retrieval with access control enforced in the tool layer"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+exclude = ["web", ".venv", "data"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+# Vercel builds the front end before bundling the function; app.frontend() then
+# promotes web/dist to the CDN. See docs/architecture.md and the build plan §18.
+[tool.vercel.scripts]
+build = "npm --prefix web ci && npm --prefix web run build"
