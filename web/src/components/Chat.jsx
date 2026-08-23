@@ -84,7 +84,7 @@ function Answer({ message }) {
   )
 }
 
-export default function Chat({ me, onTrace }) {
+export default function Chat({ me, onTrace, onBusy }) {
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
   const [running, setRunning] = useState(false)
@@ -108,6 +108,7 @@ export default function Chat({ me, onTrace }) {
 
     setInput('')
     setRunning(true)
+    onBusy?.(true)
     onTrace([])
 
     setMessages((prev) => [...prev, { role: 'user', text: question }, { role: 'assistant' }])
@@ -135,6 +136,7 @@ export default function Chat({ me, onTrace }) {
       patch({ error: err.message })
     } finally {
       setRunning(false)
+      onBusy?.(false)
     }
   }
 

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- A parcel: box outline with a strap. Reads at 16px, which is the only size
+       that actually matters for a tab icon. -->
+  <rect width="32" height="32" rx="7" fill="#2c5fd8"/>
+  <path d="M16 6 27 11.5v9L16 26 5 20.5v-9z" fill="none" stroke="#fff" stroke-width="2"
+        stroke-linejoin="round"/>
+  <path d="M5 11.5 16 17l11-5.5M16 17v9" fill="none" stroke="#fff" stroke-width="2"
+        stroke-linejoin="round"/>
+</svg>

@@ -139,6 +139,25 @@ def _override_note(governing: dict, beaten: list[dict], hours: float | None, ver
     )
 
 
+def _counterfactual_inputs(beaten: list[dict], hours: float | None, order_value: float) -> dict:
+    """The overridden figure, in money as well as in percent.
+
+    Answers naturally reach for it - "your agreement waives the 25% the SOP would have
+    charged, which on this order is $1,200". Without it the model has to do that
+    multiplication itself, which is precisely the arithmetic this module exists to take
+    away from it, and the grounding check will reject the answer for containing a
+    number no tool produced.
+    """
+    other = _counterfactual(beaten, hours)
+    if other is None:
+        return {}
+    return {
+        "overridden_percent": other["value"],
+        "overridden_amount": round(order_value * other["value"] / 100.0, 2),
+        "overridden_source": other["doc_id"],
+    }
+
+
 def _resolve(candidates: list[dict], hours: float | None = None) -> tuple[dict, list[dict]]:
     """Pick the governing rate and report which ones it beat.
 
@@ -225,6 +244,7 @@ def quote_cancellation(principal: Principal, order_id: str) -> Quote:
             "notice_hours": notice_hours,
             "fee_percent": governing["value"],
             "band": _band_label(governing),
+            **_counterfactual_inputs(beaten, notice_hours, value),
         },
         governing=_citation(governing),
         overridden=[_citation(r) for r in beaten],
@@ -343,6 +363,7 @@ def assess_service_credit(
             "fault_source": "operational record" if recorded_fault else "supplied",
             "credit_percent": governing["value"],
             "band": _band_label(governing),
+            **_counterfactual_inputs(beaten, delay_hours, value),
             "pickup_window_end": order.get("pickup_window_end"),
             "actual_pickup_at": order.get("actual_pickup_at"),
         },

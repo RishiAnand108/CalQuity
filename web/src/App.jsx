@@ -3,6 +3,7 @@ import './styles.css'
 import { getMe, getPrincipals, setUser } from './api'
 import Chat from './components/Chat'
 import { Audit, Documents, Radar, Tools } from './components/Panels'
+import NotFound from './components/NotFound'
 import Trace from './components/Trace'
 
 const SIDE_TABS = [
@@ -19,7 +20,11 @@ export default function App() {
   const [me, setMe] = useState(null)
   const [tab, setTab] = useState('trace')
   const [trace, setTrace] = useState([])
+  const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  // One screen, one route. Anything else is a typo or a dead link, and saying so
+  // beats silently rendering the home screen.
+  const [path, setPath] = useState(window.location.pathname)
 
   useEffect(() => {
     getPrincipals()
@@ -41,19 +46,40 @@ export default function App() {
     getMe().then(setMe).catch((err) => setError(err.message))
   }, [userId])
 
+  if (path !== '/' && path !== '') {
+    return (
+      <NotFound
+        path={path}
+        onHome={() => {
+          window.history.pushState({}, '', '/')
+          setPath('/')
+        }}
+      />
+    )
+  }
+
   if (error) {
     return (
-      <div style={{ padding: 32, maxWidth: 620 }}>
-        <h2>Could not start</h2>
+      <div style={{ padding: '48px 32px', maxWidth: 560, margin: '0 auto' }}>
+        <h2 style={{ fontSize: 22 }}>Could not start</h2>
         <p style={{ color: 'var(--text-dim)' }}>{error}</p>
         <p style={{ color: 'var(--text-dim)', fontSize: 13 }}>
           If the databases are missing, run <code>make data</code> and reload.
         </p>
+        <button className="primary" onClick={() => window.location.reload()}>
+          Retry
+        </button>
       </div>
     )
   }
 
-  const running = trace.length > 0 && !me
+  if (!me) {
+    return (
+      <div className="empty" style={{ paddingTop: 80 }}>
+        <span className="spin" /> <span style={{ marginLeft: 8 }}>Loading the pack…</span>
+      </div>
+    )
+  }
 
   return (
     <div className="app">
@@ -88,7 +114,7 @@ export default function App() {
 
       <div className="panes">
         <main className="pane-main">
-          {me && <Chat me={me} onTrace={setTrace} />}
+          <Chat me={me} onTrace={setTrace} onBusy={setBusy} />
         </main>
 
         <aside className="pane-side">
@@ -107,7 +133,7 @@ export default function App() {
           </div>
 
           <div className="pane-body">
-            {tab === 'trace' && <Trace calls={trace} running={running} />}
+            {tab === 'trace' && <Trace calls={trace} running={busy} />}
             {tab === 'tools' && me && <Tools me={me} />}
             {tab === 'docs' && me && <Documents me={me} />}
             {tab === 'radar' && me && <Radar me={me} />}

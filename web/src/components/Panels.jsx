@@ -197,6 +197,19 @@ export function Tools({ me }) {
   const [result, setResult] = useState(null)
   const [busy, setBusy] = useState(false)
 
+  // Validate as the user types rather than on submit. A JSON typo is the most likely
+  // thing to go wrong here, and finding out after a round trip is a worse experience
+  // than being told immediately.
+  let argsError = ''
+  try {
+    const parsed = JSON.parse(args || '{}')
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      argsError = 'Arguments must be a JSON object, e.g. {"order_id": "ORD-1001"}'
+    }
+  } catch (err) {
+    argsError = err.message
+  }
+
   useEffect(() => {
     setResult(null)
     setSelected(null)
@@ -262,6 +275,7 @@ export function Tools({ me }) {
             {active && (
               <>
                 <textarea
+                  aria-label={`Arguments for ${tool.name}, as JSON`}
                   value={args}
                   onChange={(e) => setArgs(e.target.value)}
                   spellCheck={false}
@@ -278,10 +292,20 @@ export function Tools({ me }) {
                     minHeight: 60,
                   }}
                 />
+                {argsError && (
+                  <div style={{ color: 'var(--bad)', fontSize: 12, marginTop: 6 }}>
+                    {argsError}
+                  </div>
+                )}
                 <div className="card-actions">
-                  <button className="primary" onClick={invoke} disabled={busy}>
+                  <button
+                    className="primary"
+                    onClick={invoke}
+                    disabled={busy || Boolean(argsError)}
+                  >
                     {busy ? 'Running…' : 'Invoke'}
                   </button>
+                  {result && <button onClick={() => setResult(null)}>Clear</button>}
                 </div>
                 {result && (
                   <pre className="hop-args" style={{ marginTop: 10, maxHeight: 320 }}>

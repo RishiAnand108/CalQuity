@@ -88,11 +88,14 @@ def _grounded_values(calls: list) -> set[str]:
         if call.quote:
             values.add(_normalise(str(call.quote["value"])))
             values.add(_normalise(f"{float(call.quote['value']):.2f}"))
-            for key, value in (call.quote.get("inputs") or {}).items():
+            for value in (call.quote.get("inputs") or {}).values():
                 if isinstance(value, int | float):
                     values.add(_normalise(str(value)))
                     values.add(_normalise(f"{float(value):g}"))
-                elif isinstance(value, str) and key != "band":
+                elif isinstance(value, str):
+                    # Includes the band label ("4h or more"). Its boundary is a real
+                    # calculator output and answers quote it constantly - excluding it
+                    # made the check reject correct, fully-sourced answers.
                     values.update(_normalise(n) for n in NUMBER.findall(value))
 
         for citation in call.citations:

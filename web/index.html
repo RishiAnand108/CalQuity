@@ -3,10 +3,42 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
     <title>ParcelPilot Support Agent</title>
+    <meta
+      name="description"
+      content="A support agent over an authority-ranked document corpus. Access control is enforced in the tool and data layer rather than in the prompt, and every fee, credit and SLA figure is computed deterministically."
+    />
+
+    <!-- An internal demo behind a mocked login. Kept out of search results
+         deliberately; robots.txt says the same thing for crawlers that read it. -->
+    <meta name="robots" content="noindex, nofollow" />
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="mask-icon" href="/favicon.svg" color="#2c5fd8" />
+
+    <!-- Painted behind the browser chrome on mobile, per theme. -->
+    <meta name="theme-color" content="#f7f7f8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#131316" media="(prefers-color-scheme: dark)" />
+
+    <!-- Open Graph, so the link previews properly when it is shared with a reviewer.
+         The image is generated at build time into og.svg rather than pulled from a
+         CDN - nothing here loads from an external host. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="ParcelPilot Support Agent" />
+    <meta
+      property="og:description"
+      content="Authority-ranked retrieval, access control enforced in code, and deterministic arithmetic."
+    />
+    <meta property="og:image" content="/og.svg" />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      This interface needs JavaScript. The API is usable without it &mdash; see
+      <code>/api/health</code>, <code>/api/documents</code> and <code>/api/tool</code>.
+    </noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
