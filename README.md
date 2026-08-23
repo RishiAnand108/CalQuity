@@ -1,6 +1,6 @@
 # ParcelPilot Support Agent
 
-> **Hosted link** — _pinned here the day it first responds (day 3)._
+
 > **Demo video** — _pinned here on submission._
 
 A support agent over a deliberately inconsistent document corpus. Two authenticated
