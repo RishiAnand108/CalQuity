@@ -15,8 +15,9 @@ Every execution passes through the gate and lands in the audit log, allow or den
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any, Callable
+from typing import Any
 
 from core import actions, audit, calc, repo, retrieval, signals
 from core.auth import Principal
@@ -233,9 +234,7 @@ def schemas(principal: Principal) -> list[dict]:
                     "kind": {
                         "type": "string",
                         "enum": (
-                            ["escalate", "update_ticket", "create_task"]
-                            if staff
-                            else ["escalate"]
+                            ["escalate", "update_ticket", "create_task"] if staff else ["escalate"]
                         ),
                     },
                     "summary": {"type": "string", "description": "One line of what is needed."},
@@ -351,8 +350,12 @@ def _simple(name: str, fn, summarise) -> Callable[[Principal, dict], ToolCall]:
     def handler(principal: Principal, args: dict) -> ToolCall:
         result = fn(principal, args)
         return ToolCall(
-            name=name, args=args, ok=True, latency_ms=0,
-            summary=summarise(result), result=result,
+            name=name,
+            args=args,
+            ok=True,
+            latency_ms=0,
+            summary=summarise(result),
+            result=result,
         )
 
     return handler
@@ -393,7 +396,10 @@ def _dispatch(principal: Principal, name: str, args: dict) -> ToolCall:
         wanted = args.get("account_id") if principal.is_staff else None
         account = repo.get_account(principal, wanted)
         return ToolCall(
-            name, args, True, 0,
+            name,
+            args,
+            True,
+            0,
             f"{account['name']} ({account.get('service_level') or 'standard'})"
             + (", agreement on file" if account.get("agreement_doc") else ", no agreement"),
             result=account,
@@ -402,7 +408,10 @@ def _dispatch(principal: Principal, name: str, args: dict) -> ToolCall:
     if name == "get_order":
         order = repo.get_order(principal, _text(args.get("order_id")))
         return ToolCall(
-            name, args, True, 0,
+            name,
+            args,
+            True,
+            0,
             f"{order['order_id']} {order.get('status')} {order.get('order_value')} "
             f"{order.get('currency')}",
             result=order,
@@ -441,7 +450,10 @@ def _dispatch(principal: Principal, name: str, args: dict) -> ToolCall:
     if name == "find_precedent":
         rows = repo.find_precedent(principal, list(args.get("ticket_ids") or []))
         return ToolCall(
-            name, args, True, 0,
+            name,
+            args,
+            True,
+            0,
             f"{len(rows)} past resolutions (advisory only)",
             result={"advisory_only": True, "resolutions": rows},
         )
@@ -451,7 +463,10 @@ def _dispatch(principal: Principal, name: str, args: dict) -> ToolCall:
         payload = {k: v for k, v in args.items() if k != "kind" and v not in (None, "")}
         proposal = actions.propose(principal, kind, payload)
         return ToolCall(
-            name, args, True, 0,
+            name,
+            args,
+            True,
+            0,
             f"drafted {kind}, awaiting confirmation",
             result=proposal.as_dict(),
         )
@@ -459,7 +474,10 @@ def _dispatch(principal: Principal, name: str, args: dict) -> ToolCall:
     if name == "scan_signals":
         found = signals.scan(principal, only=args.get("only") or None)
         return ToolCall(
-            name, args, True, 0,
+            name,
+            args,
+            True,
+            0,
             f"{len(found)} signals",
             result=[signal.as_dict() for signal in found],
         )

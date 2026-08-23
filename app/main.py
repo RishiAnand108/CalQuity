@@ -15,6 +15,8 @@ from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
+from app.routes import router
+
 load_dotenv()
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -28,6 +30,9 @@ app = FastAPI(
         "enforced in the tool and data layer, not in the prompt."
     ),
 )
+
+
+app.include_router(router)
 
 
 def _module_present(name: str) -> bool:

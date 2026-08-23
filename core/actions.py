@@ -102,11 +102,14 @@ def _sign(body: str) -> str:
     return base64.urlsafe_b64encode(digest).decode("ascii").rstrip("=")
 
 
-def _mint(principal: Principal, kind: str, payload: dict, now: int | None = None) -> tuple[str, int]:
+def _mint(
+    principal: Principal, kind: str, payload: dict, now: int | None = None
+) -> tuple[str, int]:
     issued = now if now is not None else int(time.time())
     expires = issued + TOKEN_TTL_SECONDS
     body = f"{principal.user_id}|{kind}|{_payload_hash(payload)}|{expires}"
-    return f"{base64.urlsafe_b64encode(body.encode()).decode().rstrip('=')}.{_sign(body)}", expires
+    encoded = base64.urlsafe_b64encode(body.encode()).decode().rstrip("=")
+    return f"{encoded}.{_sign(body)}", expires
 
 
 def _unpack(token: str) -> tuple[str, str, str, int]:

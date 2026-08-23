@@ -21,9 +21,38 @@ from core.auth import Effect, Principal, authorize_capability
 from core.calc import NotCalculable
 
 STOPWORDS = {
-    "the", "a", "an", "and", "or", "of", "to", "for", "on", "in", "is", "was", "we",
-    "our", "my", "it", "this", "that", "with", "at", "by", "again", "not", "has",
-    "have", "been", "are", "be", "please", "query", "there", "their",
+    "the",
+    "a",
+    "an",
+    "and",
+    "or",
+    "of",
+    "to",
+    "for",
+    "on",
+    "in",
+    "is",
+    "was",
+    "we",
+    "our",
+    "my",
+    "it",
+    "this",
+    "that",
+    "with",
+    "at",
+    "by",
+    "again",
+    "not",
+    "has",
+    "have",
+    "been",
+    "are",
+    "be",
+    "please",
+    "query",
+    "there",
+    "their",
 }
 WORD = re.compile(r"[a-z][a-z-]{2,}")
 
@@ -172,7 +201,10 @@ def detect_volume_spike(
             Signal(
                 detector="volume_spike",
                 severity="high" if observed_ratio >= ratio * 1.5 else "medium",
-                title=f"{category.replace('_', ' ').title()} tickets up in the last {window_days} days",
+                title=(
+                    f"{category.replace('_', ' ').title()} tickets up in the last "
+                    f"{window_days} days"
+                ),
                 detail=(
                     f"{count} in the window against a trailing average of "
                     f"{expected:.1f} per comparable period."
@@ -193,9 +225,7 @@ def detect_volume_spike(
 # --- 3. Emerging cluster ------------------------------------------------------------
 
 
-def detect_clusters(
-    principal: Principal, window_days: int = 7, minimum: int = 4
-) -> list[Signal]:
+def detect_clusters(principal: Principal, window_days: int = 7, minimum: int = 4) -> list[Signal]:
     """Group recent ticket subjects by shared vocabulary.
 
     Lexical rather than embedded, for the same reason retrieval is: it keeps the
@@ -213,8 +243,9 @@ def detect_clusters(
         created = repo.parse_dt(ticket.get("created_at"))
         if created is None:
             continue
-        words = [w for w in WORD.findall((ticket.get("subject") or "").lower())
-                 if w not in STOPWORDS]
+        words = [
+            w for w in WORD.findall((ticket.get("subject") or "").lower()) if w not in STOPWORDS
+        ]
         if not words:
             continue
         key = " ".join(sorted(set(words))[:3])
