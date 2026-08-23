@@ -26,12 +26,28 @@ the governing clause alongside the figure. The model never does arithmetic.
 
 ## Setup
 
+One command. It creates the virtualenv if needed, installs dependencies, builds the
+databases and the front end, and serves the app on http://127.0.0.1:8000.
+
 ```bash
-make setup          # Python + web dependencies
-cp .env.example .env  # then fill in ANTHROPIC_API_KEY
-make data           # build docs.sqlite and ops.sqlite from data/pack/
-make run            # http://localhost:8000
+python run.py
 ```
+
+`make` is not on a default Windows install, so `run.py` is the portable path; the
+Makefile targets do the same work on Linux and macOS. Useful flags: `--check` reports
+readiness and changes nothing, `--rebuild` forces the data and web builds, `--port N`
+moves the server, `--reload` restarts on source changes.
+
+For the chat agent, add a model key first:
+
+```bash
+cp .env.example .env
+```
+
+Then put an Anthropic API key in `ANTHROPIC_API_KEY`. Without one the agent cannot run,
+and the app says so plainly — the tool layer, calculators, retrieval, the ops radar and
+the whole test suite work regardless. `DATABASE_URL` can stay empty locally; the audit
+log, escalations and ticket updates fall back to SQLite.
 
 The source pack is not committed — see [`data/pack/README.md`](data/pack/README.md).
 Drop the pack files in there before running `make data`.
