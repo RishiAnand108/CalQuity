@@ -54,7 +54,7 @@
     --ok: #6fd3ab;
     --ok-soft: #163026;
     --warn: #e0b070;
-    --warn-soft: #35291500;
+    --warn-soft: #352915;
     --bad: #f08a80;
     --bad-soft: #3a1e1c;
   }
@@ -171,6 +171,15 @@ button.primary:hover:not(:disabled) { filter: brightness(1.08); }
   margin-bottom: 5px;
 }
 .msg-body { white-space: pre-wrap; word-wrap: break-word; }
+/* Rendered markdown supplies its own block structure, so the newlines it already
+   consumed must not also be preserved as whitespace. */
+.msg-body.markdown { white-space: normal; }
+.msg-body.markdown p:last-child { margin-bottom: 0; }
+.msg-body.markdown code {
+  background: var(--surface-2);
+  padding: 1px 4px;
+  border-radius: 4px;
+}
 .msg.user .msg-body {
   background: var(--surface);
   border: 1px solid var(--border);

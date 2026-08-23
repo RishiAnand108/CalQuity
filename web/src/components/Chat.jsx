@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { streamChat } from '../api'
 import { CitationChips, ConfidenceBadge, Note } from './Bits'
 import ConfirmCard from './ConfirmCard'
+import Markdown from './Markdown'
 
 // Questions worth one click. The first four are the demo spine: the tier-1 override,
 // the same question on another account, the escalation branch, and a cross-account
@@ -32,7 +33,11 @@ function Answer({ message }) {
     <div className="msg assistant">
       <div className="msg-role">ParcelPilot agent</div>
 
-      {text && <div className="msg-body">{text}</div>}
+      {text && (
+        <div className="msg-body markdown">
+          <Markdown text={text} />
+        </div>
+      )}
 
       {error && (
         <Note kind="bad" title={errorKind === 'no_api_key' ? 'Chat agent unavailable' : 'Error'}>
