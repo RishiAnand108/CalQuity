@@ -1,0 +1,87 @@
+# The authority ladder, as data.
+#
+# Six documents. Assigning their tiers is a lookup table, not a classification
+# problem, and pretending otherwise would add a failure mode for no benefit.
+# What matters is that these values live here and reach the retriever as columns
+# the query filters on — never as a sentence in a prompt.
+#
+# `match` is a case-insensitive substring test against the source filename, so the
+# real pack drops into data/pack/ and is recognised without a code change.
+
+snapshot_fallback: "2026-02-16T09:00:00"
+
+documents:
+  - doc_id: NEA
+    match: ["northstar", "enterprise-agreement", "enterprise_agreement"]
+    title: "Northstar Logistics — Enterprise Agreement"
+    authority_tier: 1
+    status: CURRENT
+    version: "2025-06"
+    effective_from: "2025-06-01"
+    visibility: "account:NORTHSTAR"
+    is_binding: true
+    governs: "Northstar only. Overrides general policy where it speaks."
+
+  - doc_id: LSA
+    match: ["lumenworks", "service-agreement", "service_agreement"]
+    title: "LumenWorks — Service Agreement"
+    authority_tier: 1
+    status: CURRENT
+    version: "2025-09"
+    effective_from: "2025-09-15"
+    visibility: "account:LUMENWORKS"
+    is_binding: true
+    governs: "LumenWorks only. Overrides general policy where it speaks."
+
+  - doc_id: SOP4
+    match: ["sop", "cancellation-and-service-credit", "cancellation_service_credit"]
+    title: "Cancellation & Service Credit SOP v4"
+    authority_tier: 2
+    status: CURRENT
+    version: "v4"
+    effective_from: "2025-12-01"
+    visibility: "public"
+    is_binding: true
+    governs: "Procedure and amounts. Wins over general policy on the mechanics it covers."
+
+  - doc_id: POL3
+    match: ["support-policy-v3", "support_policy_v3", "policy-v3", "policyv3"]
+    title: "Support Policy v3"
+    authority_tier: 3
+    status: CURRENT
+    version: "v3"
+    effective_from: "2025-11-01"
+    visibility: "public"
+    is_binding: true
+    governs: "Default entitlements and SLA. The baseline when no override exists."
+
+  - doc_id: POG
+    match: ["product-ops", "product_ops", "ops-guide", "known-issues", "known_issues"]
+    title: "Product Ops Guide & Known Issues"
+    authority_tier: 4
+    status: CURRENT
+    version: "2026-01"
+    effective_from: "2026-01-12"
+    visibility: "internal"
+    is_binding: false
+    governs: >
+      Operational reality and fault attribution. Explains causes. Never an
+      entitlement source — a credit is never owed because this document says so.
+
+  - doc_id: POL2
+    match: ["support-policy-v2", "support_policy_v2", "policy-v2", "policyv2"]
+    title: "Support Policy v2"
+    authority_tier: 6
+    status: DEPRECATED
+    version: "v2"
+    effective_from: "2024-08-01"
+    superseded_by: POL3
+    visibility: "public"
+    is_binding: false
+    governs: >
+      Nothing. Excluded from answers by a hard status filter. Retrievable only to
+      explain what changed between v2 and v3.
+
+# Tier 5 — historical ticket resolutions — is not a document. It loads from the
+# workbook into its own table flagged advisory_only, so the synthesiser is
+# structurally unable to cite one as the basis for an entitlement.
