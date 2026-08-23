@@ -1,0 +1,8 @@
+# This is an internal assessment demo behind a mocked login, not a public site.
+# It should not be indexed: the content is a synthetic support corpus and would be
+# noise in search results at best, and confusing at worst.
+User-agent: *
+Disallow: /
+
+# No sitemap. Listing routes for a host we are asking crawlers to skip entirely
+# would contradict the line above.

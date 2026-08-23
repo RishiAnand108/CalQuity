@@ -15,6 +15,12 @@ from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
+# Starlette's, not FastAPI's. StaticFiles raises the base class, and FastAPI's
+# subclass would not catch it.
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from app.routes import router
+
 load_dotenv()
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -28,6 +34,9 @@ app = FastAPI(
         "enforced in the tool and data layer, not in the prompt."
     ),
 )
+
+
+app.include_router(router)
 
 
 def _module_present(name: str) -> bool:
@@ -96,6 +105,30 @@ def health() -> dict[str, object]:
     }
 
 
+class _SpaFiles(StaticFiles):
+    """StaticFiles that hands unknown paths back to the app, with a 404 status.
+
+    A single-page app needs the shell returned for paths the server does not know
+    about, or the client-side router never gets a chance to render. But returning it
+    with a 200 would tell crawlers and link checkers that every typo is a real page,
+    so the status stays 404 while the body is the app - which then renders its own
+    404 screen rather than silently showing the home view.
+    """
+
+    async def get_response(self, path: str, scope):
+        try:
+            return await super().get_response(path, scope)
+        except StarletteHTTPException as exc:
+            # StaticFiles raises rather than returns on a miss, so the fallback has to
+            # be caught rather than checked for on the response.
+            if exc.status_code != 404 or path.startswith("api"):
+                raise
+
+        shell = await super().get_response("index.html", scope)
+        shell.status_code = 404
+        return shell
+
+
 def _mount_frontend() -> None:
     """Serve the built front end from this same process.
 
@@ -109,7 +142,7 @@ def _mount_frontend() -> None:
         return
 
     if WEB_DIST.is_dir():
-        app.mount("/", StaticFiles(directory=str(WEB_DIST), html=True), name="web")
+        app.mount("/", _SpaFiles(directory=str(WEB_DIST), html=True), name="web")
 
 
 _mount_frontend()

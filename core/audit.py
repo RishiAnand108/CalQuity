@@ -119,7 +119,7 @@ def _now() -> str:
     is different: it records when a request actually happened, which is a real event in
     real time and would be wrong to freeze.
     """
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 @contextmanager
@@ -145,25 +145,41 @@ def _connect():
             conn.close()
 
 
-def init() -> str:
+_initialised = False
+
+
+def init(force: bool = False) -> str:
     """Create the tables if they are missing. Returns which backend is in use."""
+    global _initialised
     with _connect() as (backend, conn):
         if backend == "postgres":
             with conn.cursor() as cur:
                 cur.execute(POSTGRES_SCHEMA)
         else:
             conn.executescript(SQLITE_SCHEMA)
+    _initialised = True
     return backend
 
 
+def _ensure() -> None:
+    """Create the tables on first use.
+
+    A serverless instance starts cold with no guarantee that any startup hook ran, and
+    an audit write that fails because a table is missing would lose exactly the record
+    that matters most.
+    """
+    if not _initialised:
+        init()
+
+
 def _insert(table: str, row: dict[str, Any]) -> None:
+    _ensure()
     columns = list(row)
     with _connect() as (backend, conn):
         if backend == "postgres":
             placeholders = ",".join(["%s"] * len(columns))
             values = [
-                json.dumps(row[c]) if isinstance(row[c], (dict, list)) else row[c]
-                for c in columns
+                json.dumps(row[c]) if isinstance(row[c], dict | list) else row[c] for c in columns
             ]
             with conn.cursor() as cur:
                 cur.execute(
@@ -172,8 +188,7 @@ def _insert(table: str, row: dict[str, Any]) -> None:
         else:
             placeholders = ",".join(["?"] * len(columns))
             values = [
-                json.dumps(row[c]) if isinstance(row[c], (dict, list)) else row[c]
-                for c in columns
+                json.dumps(row[c]) if isinstance(row[c], dict | list) else row[c] for c in columns
             ]
             conn.execute(
                 f"INSERT INTO {table} ({','.join(columns)}) VALUES ({placeholders})", values
@@ -252,6 +267,7 @@ def record_ticket_update(principal, ticket_id: str, field: str, old: str, new: s
 
 
 def _fetch(query: str, params: tuple) -> list[dict]:
+    _ensure()
     with _connect() as (backend, conn):
         if backend == "postgres":
             with conn.cursor() as cur:
