@@ -71,13 +71,35 @@ make evals          # golden question set, prints the pass table
 | `tests/` | `test_access.py`, `test_calc.py`, `test_authority.py` |
 | `docs/` | Architecture note, product note, AI-usage note |
 
+## The written notes
+
+The brief asks for three. They are separate files rather than sections of this README,
+so that the first thing on this page stays the thing a reviewer needs first.
+
+| Note | Covers |
+| --- | --- |
+| [Architecture](docs/architecture.md) | Agent design, tool design, document and structured-data handling, source reliability and conflict handling, and the major trade-offs |
+| [Product](docs/product.md) | The additional problem chosen and how it is addressed, what I would build next, what was intentionally left out, and the single metric |
+| [AI tool usage](docs/ai-usage.md) | Which tools, how they were used, and an honest account of the split |
+
+Two more, not required but useful: the architecture note has a
+[rendered version with full-size diagrams](docs/architecture.html), and
+[the demo script](docs/demo-script.html) carries the verified figures for each beat. Both
+are served by the running app at `/api/notes/architecture` and `/api/notes/demo`.
+
+## The metric
+
+**Autonomous resolution rate at a fixed entitlement-precision floor** — the share of
+requests closed without a human, reported only while entitlement precision stays at or
+above 98% on the golden set. Always as a pair. A deflection rate on its own rewards a
+confident liar, and the fastest way to improve it is to stop escalating.
+
 ## Status
 
-Scaffold and CI. `GET /api/health` reports which features are wired up; that map is
-flipped on branch by branch as the checkpoints in the build plan merge.
+Working end to end: ingestion, the authorisation gate, the repository layer, the
+calculators, retrieval, two-phase actions, the ops radar, the agent loop, the grounding
+check and the full interface. 94 tests pass, access negatives at 100%.
 
-## Notes
-
-Architecture, product and AI-tool-usage notes are in [`docs/`](docs/). The product note
-names the single metric this system is judged on — autonomous resolution rate at a fixed
-entitlement-precision floor — and states plainly what was left out.
+Outstanding: the eval harness has a runner but no golden set, and there is no hosted
+deployment yet. `GET /api/health` reports what is wired up by reading the modules and
+databases rather than a hand-maintained flag.

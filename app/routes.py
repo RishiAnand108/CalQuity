@@ -12,10 +12,11 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, HTTPException
-from fastapi.responses import StreamingResponse
+from fastapi.responses import HTMLResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from agent import loop, tools
@@ -232,3 +233,57 @@ def documents(principal: PrincipalDep) -> dict:
         if authorize_chunk(principal, doc["visibility"]).effect is not Effect.NOT_FOUND
     ]
     return {"documents": visible}
+
+
+# --- written notes -------------------------------------------------------------------
+
+DOCS_DIR = Path(__file__).resolve().parent.parent / "docs"
+
+# Only these. A directory listing or an arbitrary filename would make the docs folder a
+# file-read primitive against the deployment.
+NOTES = {
+    "architecture": ("architecture.html", "Architecture note and diagrams"),
+    "demo": ("demo-script.html", "Demo recording script"),
+}
+
+
+@router.get("/notes")
+def list_notes() -> dict:
+    """What is available at /notes/{name}, so the index is discoverable."""
+    return {
+        "notes": [
+            {"name": name, "title": title, "url": f"/api/notes/{name}"}
+            for name, (filename, title) in NOTES.items()
+            if (DOCS_DIR / filename).exists()
+        ]
+    }
+
+
+@router.get("/notes/{name}", response_class=HTMLResponse)
+def read_note(name: str) -> HTMLResponse:
+    """Serve a written note from the same origin as the app.
+
+    Convenient during a demo - the architecture diagram is one tab away from the thing
+    it describes rather than a separate file:// window - and it means a reviewer opening
+    the hosted link can read the reasoning without cloning the repository.
+
+    The pages are authored as fragments for the artifact renderer, so the document
+    scaffolding is added here.
+    """
+    entry = NOTES.get(name)
+    if entry is None:
+        raise HTTPException(status_code=404, detail=f"No note named {name!r}.")
+
+    path = DOCS_DIR / entry[0]
+    if not path.exists():
+        raise HTTPException(status_code=404, detail=f"{entry[0]} is not in docs/.")
+
+    fragment = path.read_text(encoding="utf-8")
+    return HTMLResponse(
+        '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        '<meta name="robots" content="noindex, nofollow">'
+        f"{fragment}</head><body></body></html>"
+        if "<body" not in fragment
+        else fragment
+    )
