@@ -82,11 +82,6 @@ so that the first thing on this page stays the thing a reviewer needs first.
 | [Product](docs/product.md) | The additional problem chosen and how it is addressed, what I would build next, what was intentionally left out, and the single metric |
 | [AI tool usage](docs/ai-usage.md) | Which tools, how they were used, and an honest account of the split |
 
-Two more, not required but useful: the architecture note has a
-[rendered version with full-size diagrams](docs/architecture.html), and
-[the demo script](docs/demo-script.html) carries the verified figures for each beat. Both
-are served by the running app at `/api/notes/architecture` and `/api/notes/demo`.
-
 ## The metric
 
 **Autonomous resolution rate at a fixed entitlement-precision floor** — the share of

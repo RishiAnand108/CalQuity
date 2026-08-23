@@ -1,9 +1,5 @@
 # Architecture note
 
-> A rendered version with full-size diagrams is served by the app at
-> [`/api/notes/architecture`](http://127.0.0.1:8000/api/notes/architecture) once it is
-> running.
-
 ## Agent design
 
 A direct tool-calling loop against the Messages API, roughly forty lines, bounded at six
